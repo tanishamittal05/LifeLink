@@ -1,0 +1,524 @@
+// LifeLink Phase 4: Database Development - Prisma Schema
+// Pinned Prisma Version: 5.22.0
+// Database: PostgreSQL 16 with PostGIS 3.4
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("APP_DATABASE_URL")
+  directUrl  = env("DATABASE_URL")
+  extensions = [postgis(version: "3.4")]
+}
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+enum HospitalVerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum StaffRole {
+  ADMIN
+  DOCTOR
+  AMBULANCE_OPERATOR
+  NURSE
+  STAFF
+}
+
+// ============================================================================
+// MODULE 1: AUTHENTICATION & USER MANAGEMENT (6 Entities)
+// ============================================================================
+
+model Role {
+  id              String           @id @default(uuid()) @db.Uuid
+  name            String           @unique @db.VarChar(50)
+  description     String?          @db.VarChar(255)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  users           User[]
+  rolePermissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id              String           @id @default(uuid()) @db.Uuid
+  name            String           @unique @db.VarChar(100)
+  description     String?          @db.VarChar(255)
+  module          String           @db.VarChar(50)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  rolePermissions RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  id           String     @id @default(uuid()) @db.Uuid
+  roleId       String     @map("role_id") @db.Uuid
+  permissionId String     @map("permission_id") @db.Uuid
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model User {
+  id                  String             @id @default(uuid()) @db.Uuid
+  email               String             @unique @db.VarChar(255)
+  passwordHash        String             @map("password_hash") @db.VarChar(255)
+  fullName            String             @map("full_name") @db.VarChar(255)
+  phone               String?            @db.VarChar(50)
+  roleId              String             @map("role_id") @db.Uuid
+  role                Role               @relation(fields: [roleId], references: [id])
+  isActive            Boolean            @default(true) @map("is_active")
+  createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  profile             UserProfile?
+  emergencyContacts   EmergencyContact[]
+  emergencyRequests   EmergencyRequest[]
+  notifications       Notification[]
+  auditLogs           AuditLog[]
+  revokedTokens       RevokedToken[]
+  hospitalStaff       HospitalStaff[]
+  doctorProfile       Doctor?
+  ambulanceProfile    Ambulance?
+
+  @@index([email])
+  @@index([roleId])
+  @@map("users")
+}
+
+model UserProfile {
+  id                String   @id @default(uuid()) @db.Uuid
+  userId            String   @unique @map("user_id") @db.Uuid
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bloodGroup        String?  @map("blood_group") @db.VarChar(10)
+  allergies         String?  @db.Text
+  chronicConditions String?  @map("chronic_conditions") @db.Text
+  medications       String?  @db.Text
+  emergencyNotes    String?  @map("emergency_notes") @db.Text
+  address           String?  @db.VarChar(255)
+  city              String?  @db.VarChar(100)
+  state             String?  @db.VarChar(100)
+  pincode           String?  @db.VarChar(20)
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("user_profiles")
+}
+
+model RevokedToken {
+  id        String   @id @default(uuid()) @db.Uuid
+  jtiHash   String   @unique @map("jti_hash") @db.VarChar(64)
+  userId    String?  @map("user_id") @db.Uuid
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
+  reason    String?  @db.VarChar(255)
+  revokedAt DateTime @default(now()) @map("revoked_at") @db.Timestamptz
+
+  @@index([expiresAt])
+  @@map("revoked_tokens")
+}
+
+// ============================================================================
+// MODULE 2: EMERGENCY SOS & INCIDENT MANAGEMENT (4 Entities)
+// ============================================================================
+
+model EmergencyCategory {
+  id                String             @id @default(uuid()) @db.Uuid
+  name              String             @unique @db.VarChar(100)
+  severity          String             @db.VarChar(50) // CRITICAL, URGENT, NON_URGENT
+  description       String?            @db.VarChar(255)
+  icon              String?            @db.VarChar(100)
+  color             String?            @db.VarChar(50)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  emergencyRequests EmergencyRequest[]
+
+  @@map("emergency_categories")
+}
+
+model EmergencyRequest {
+  id                  String                    @id @default(uuid()) @db.Uuid
+  ticketNumber        String                    @unique @map("ticket_number") @db.VarChar(50)
+  userId              String?                   @map("user_id") @db.Uuid
+  user                User?                     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  categoryId          String?                   @map("category_id") @db.Uuid
+  category            EmergencyCategory?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  status              String                    @default("PENDING") @db.VarChar(50)
+  priority            String                    @default("MEDIUM") @db.VarChar(50)
+  patientName         String?                   @map("patient_name") @db.VarChar(255)
+  patientPhone        String?                   @map("patient_phone") @db.VarChar(50)
+  description         String?                   @db.Text
+  locationType        String                    @default("UNKNOWN") @map("location_type") @db.VarChar(50)
+  latitude            Float?
+  longitude           Float?
+  locationAddress     String?                   @map("location_address") @db.VarChar(255)
+  landmark            String?                   @db.VarChar(255)
+  selectedHospitalId  String?                   @map("selected_hospital_id") @db.Uuid
+  selectedHospital    Hospital?                 @relation(fields: [selectedHospitalId], references: [id], onDelete: SetNull)
+  createdAt           DateTime                  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime                  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  guestAccessToken    GuestEmergencyAccessToken?
+  ambulanceAssignments AmbulanceAssignment[]
+  aiTriageRecords     AiTriageRecord[]
+
+  @@index([status])
+  @@index([ticketNumber])
+  @@index([createdAt])
+  @@map("emergency_requests")
+}
+
+model GuestEmergencyAccessToken {
+  id                 String           @id @default(uuid()) @db.Uuid
+  emergencyRequestId String           @unique @map("emergency_request_id") @db.Uuid
+  emergencyRequest   EmergencyRequest @relation(fields: [emergencyRequestId], references: [id], onDelete: Cascade)
+  tokenHash          String           @unique @map("token_hash") @db.VarChar(64)
+  expiresAt          DateTime         @map("expires_at") @db.Timestamptz
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([expiresAt])
+  @@map("guest_emergency_access_tokens")
+}
+
+model EmergencyContact {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String   @db.VarChar(255)
+  phone        String   @db.VarChar(50)
+  relationship String   @db.VarChar(100)
+  isPrimary    Boolean  @default(false) @map("is_primary")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([userId])
+  @@map("emergency_contacts")
+}
+
+// ============================================================================
+// MODULE 3: HOSPITAL DIRECTORY & FACILITY INTELLIGENCE (7 Entities)
+// ============================================================================
+
+model Hospital {
+  id                     String                     @id @default(uuid()) @db.Uuid
+  name                   String                     @db.VarChar(255)
+  slug                   String                     @unique @db.VarChar(255)
+  verificationStatus     HospitalVerificationStatus @default(PENDING) @map("verification_status")
+  demoEligibility        Boolean                    @default(false) @map("demo_eligibility")
+  isSyntheticData        Boolean                    @default(false) @map("is_synthetic_data")
+  hasEmergencyDepartment Boolean                    @default(true) @map("has_emergency_department")
+  emergencyStatus        String                     @default("OPEN") @map("emergency_status") @db.VarChar(50)
+  phone                  String                     @db.VarChar(50)
+  emergencyHotline       String?                    @map("emergency_hotline") @db.VarChar(50)
+  email                  String?                    @db.VarChar(255)
+  website                String?                    @db.VarChar(255)
+  address                String                     @db.VarChar(255)
+  city                   String                     @db.VarChar(100)
+  state                  String                     @db.VarChar(100)
+  pincode                String                     @db.VarChar(20)
+  latitude               Float?
+  longitude              Float?
+  rating                 Float                      @default(4.0)
+  totalBeds              Int                        @default(0) @map("total_beds")
+  isActive               Boolean                    @default(true) @map("is_active")
+  createdAt              DateTime                   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt              DateTime                   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  staff                  HospitalStaff[]
+  departments            HospitalDepartment[]
+  facilities             HospitalFacility[]
+  bedAvailability        BedAvailability?
+  doctors                Doctor[]
+  ambulances             Ambulance[]
+  emergencyRequests      EmergencyRequest[]
+  mlDemandPredictions    MlDemandPrediction[]
+  verifications          HospitalVerification[]
+
+  @@index([city])
+  @@index([verificationStatus, demoEligibility])
+  @@map("hospitals")
+}
+
+model HospitalStaff {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hospitalId String    @map("hospital_id") @db.Uuid
+  hospital   Hospital  @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  staffRole  StaffRole @map("staff_role")
+  isPrimary  Boolean   @default(true) @map("is_primary")
+  isActive   Boolean   @default(true) @map("is_active")
+  assignedAt DateTime  @default(now()) @map("assigned_at") @db.Timestamptz
+
+  @@unique([userId, hospitalId, staffRole])
+  @@index([hospitalId])
+  @@map("hospital_staff")
+}
+
+model HospitalDepartment {
+  id               String   @id @default(uuid()) @db.Uuid
+  hospitalId       String   @map("hospital_id") @db.Uuid
+  hospital         Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  departmentName   String   @map("department_name") @db.VarChar(100)
+  headOfDepartment String?  @map("head_of_department") @db.VarChar(255)
+  phone            String?  @db.VarChar(50)
+  isOperational    Boolean  @default(true) @map("is_operational")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([hospitalId, departmentName])
+  @@map("hospital_departments")
+}
+
+model HospitalFacility {
+  id             String   @id @default(uuid()) @db.Uuid
+  hospitalId     String   @map("hospital_id") @db.Uuid
+  hospital       Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  facilityType   String   @map("facility_type") @db.VarChar(100)
+  isOperational  Boolean  @default(true) @map("is_operational")
+  totalUnits     Int      @default(1) @map("total_units")
+  availableUnits Int      @default(1) @map("available_units")
+  lastChecked    DateTime @default(now()) @map("last_checked") @db.Timestamptz
+
+  @@unique([hospitalId, facilityType])
+  @@map("hospital_facilities")
+}
+
+model Doctor {
+  id                   String                 @id @default(uuid()) @db.Uuid
+  userId               String?                @unique @map("user_id") @db.Uuid
+  user                 User?                  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  hospitalId           String                 @map("hospital_id") @db.Uuid
+  hospital             Hospital               @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  fullName             String                 @map("full_name") @db.VarChar(255)
+  licenseNumber        String                 @unique @map("license_number") @db.VarChar(100)
+  qualification        String                 @db.VarChar(255)
+  experienceYears      Int                    @default(0) @map("experience_years")
+  phone                String?                @db.VarChar(50)
+  email                String?                @db.VarChar(255)
+  isActive             Boolean                @default(true) @map("is_active")
+  createdAt            DateTime               @default(now()) @map("created_at") @db.Timestamptz
+
+  specializations      DoctorSpecialization[]
+  availabilities       DoctorAvailability[]
+  ambulanceAssignments AmbulanceAssignment[]
+
+  @@index([hospitalId])
+  @@map("doctors")
+}
+
+model DoctorSpecialization {
+  id            String   @id @default(uuid()) @db.Uuid
+  doctorId      String   @map("doctor_id") @db.Uuid
+  doctor        Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  specialtyName String   @map("specialty_name") @db.VarChar(100)
+  isPrimary     Boolean  @default(false) @map("is_primary")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([doctorId, specialtyName])
+  @@map("doctor_specializations")
+}
+
+model HospitalVerification {
+  id                  String                     @id @default(uuid()) @db.Uuid
+  hospitalId          String                     @map("hospital_id") @db.Uuid
+  hospital            Hospital                   @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  status              HospitalVerificationStatus
+  verifiedByUserId    String?                    @map("verified_by_user_id") @db.Uuid
+  verificationNotes   String?                    @map("verification_notes") @db.Text
+  evidenceDocumentUrl String?                    @map("evidence_document_url") @db.VarChar(255)
+  verifiedAt          DateTime                   @default(now()) @map("verified_at") @db.Timestamptz
+
+  @@index([hospitalId])
+  @@map("hospital_verifications")
+}
+
+// ============================================================================
+// MODULE 4: LIVE BED & RESOURCE TELEMETRY (2 Entities)
+// ============================================================================
+
+model BedAvailability {
+  id                   String   @id @default(uuid()) @db.Uuid
+  hospitalId           String   @unique @map("hospital_id") @db.Uuid
+  hospital             Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  totalGeneral         Int      @default(0) @map("total_general")
+  availableGeneral     Int      @default(0) @map("available_general")
+  totalIcu             Int      @default(0) @map("total_icu")
+  availableIcu         Int      @default(0) @map("available_icu")
+  totalNicu            Int      @default(0) @map("total_nicu")
+  availableNicu        Int      @default(0) @map("available_nicu")
+  totalPicu            Int      @default(0) @map("total_picu")
+  availablePicu        Int      @default(0) @map("available_picu")
+  totalVentilators     Int      @default(0) @map("total_ventilators")
+  availableVentilators Int      @default(0) @map("available_ventilators")
+  lastUpdated          DateTime @default(now()) @updatedAt @map("last_updated") @db.Timestamptz
+
+  @@map("bed_availability")
+}
+
+model DoctorAvailability {
+  id          String   @id @default(uuid()) @db.Uuid
+  doctorId    String   @map("doctor_id") @db.Uuid
+  doctor      Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  shiftStart  DateTime @map("shift_start") @db.Timestamptz
+  shiftEnd    DateTime @map("shift_end") @db.Timestamptz
+  isOnDuty    Boolean  @default(false) @map("is_on_duty")
+  status      String   @default("OFF_DUTY") @db.VarChar(50)
+  lastUpdated DateTime @default(now()) @updatedAt @map("last_updated") @db.Timestamptz
+
+  @@index([doctorId, shiftStart, shiftEnd])
+  @@index([isOnDuty, status])
+  @@map("doctor_availability")
+}
+
+// ============================================================================
+// MODULE 5: AMBULANCE DISPATCH & TRACKING (3 Entities)
+// ============================================================================
+
+model Ambulance {
+  id              String                     @id @default(uuid()) @db.Uuid
+  vehicleNumber   String                     @unique @map("vehicle_number") @db.VarChar(50)
+  hospitalId      String                     @map("hospital_id") @db.Uuid
+  hospital        Hospital                   @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  operatorUserId  String?                    @unique @map("operator_user_id") @db.Uuid
+  operatorUser    User?                      @relation(fields: [operatorUserId], references: [id], onDelete: SetNull)
+  type            String                     @default("BASIC") @db.VarChar(50)
+  status          String                     @default("AVAILABLE") @db.VarChar(50)
+  latitude        Float?
+  longitude       Float?
+  heading         Float?
+  speed           Float?
+  isActive        Boolean                    @default(true) @map("is_active")
+  lastTelemetry   DateTime                   @default(now()) @map("last_telemetry") @db.Timestamptz
+  createdAt       DateTime                   @default(now()) @map("created_at") @db.Timestamptz
+
+  assignments     AmbulanceAssignment[]
+  locationHistory AmbulanceLocationHistory[]
+
+  @@index([hospitalId])
+  @@index([status])
+  @@map("ambulances")
+}
+
+model AmbulanceAssignment {
+  id                 String           @id @default(uuid()) @db.Uuid
+  ambulanceId        String           @map("ambulance_id") @db.Uuid
+  ambulance          Ambulance        @relation(fields: [ambulanceId], references: [id], onDelete: Cascade)
+  emergencyRequestId String           @map("emergency_request_id") @db.Uuid
+  emergencyRequest   EmergencyRequest @relation(fields: [emergencyRequestId], references: [id], onDelete: Cascade)
+  assignedDoctorId   String?          @map("assigned_doctor_id") @db.Uuid
+  assignedDoctor     Doctor?          @relation(fields: [assignedDoctorId], references: [id], onDelete: SetNull)
+  status             String           @default("ASSIGNED") @db.VarChar(50)
+  assignedAt         DateTime         @default(now()) @map("assigned_at") @db.Timestamptz
+  dispatchedAt       DateTime?        @map("dispatched_at") @db.Timestamptz
+  arrivedAt          DateTime?        @map("arrived_at") @db.Timestamptz
+  completedAt        DateTime?        @map("completed_at") @db.Timestamptz
+  cancellationReason String?          @map("cancellation_reason") @db.VarChar(255)
+
+  @@index([emergencyRequestId])
+  @@index([ambulanceId])
+  @@map("ambulance_assignments")
+}
+
+model AmbulanceLocationHistory {
+  id          String    @id @default(uuid()) @db.Uuid
+  ambulanceId String    @map("ambulance_id") @db.Uuid
+  ambulance   Ambulance @relation(fields: [ambulanceId], references: [id], onDelete: Cascade)
+  latitude    Float
+  longitude   Float
+  speed       Float?
+  heading     Float?
+  recordedAt  DateTime  @default(now()) @map("recorded_at") @db.Timestamptz
+
+  @@index([ambulanceId, recordedAt])
+  @@map("ambulance_location_history")
+}
+
+// ============================================================================
+// MODULE 6: NOTIFICATION & COMMUNICATION (1 Entity)
+// ============================================================================
+
+model Notification {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String   @db.VarChar(255)
+  message   String   @db.Text
+  type      String   @db.VarChar(50)
+  isRead    Boolean  @default(false) @map("is_read")
+  metadata  String?  @db.Text
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}
+
+// ============================================================================
+// MODULE 7: AI CLINICAL FIRST-AID ASSISTANT (1 Entity)
+// ============================================================================
+
+model AiTriageRecord {
+  id                 String            @id @default(uuid()) @db.Uuid
+  emergencyRequestId String?           @map("emergency_request_id") @db.Uuid
+  emergencyRequest   EmergencyRequest? @relation(fields: [emergencyRequestId], references: [id], onDelete: SetNull)
+  symptoms           String            @db.Text
+  triageLevel        String            @map("triage_level") @db.VarChar(50)
+  recommendedActions String            @map("recommended_actions") @db.Text
+  disclaimer         String            @db.Text
+  confidenceScore    Float?            @map("confidence_score")
+  isRedFlag          Boolean           @default(false) @map("is_red_flag")
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([triageLevel])
+  @@map("ai_triage_records")
+}
+
+// ============================================================================
+// MODULE 8: PREDICTIVE HOSPITAL SURGE ANALYTICS (1 Entity)
+// ============================================================================
+
+model MlDemandPrediction {
+  id                    String   @id @default(uuid()) @db.Uuid
+  hospitalId            String   @map("hospital_id") @db.Uuid
+  hospital              Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  predictedSurgeIndex   Float    @map("predicted_surge_index")
+  predictedIcuOccupancy Float    @map("predicted_icu_occupancy")
+  confidenceScore       Float    @map("confidence_score")
+  timeHorizonHours      Int      @map("time_horizon_hours")
+  predictionTimestamp   DateTime @default(now()) @map("prediction_timestamp") @db.Timestamptz
+  modelAlgorithm        String   @map("model_algorithm") @db.VarChar(100)
+  modelVersion          String   @map("model_version") @db.VarChar(50)
+
+  @@index([hospitalId, predictionTimestamp])
+  @@map("ml_demand_predictions")
+}
+
+// ============================================================================
+// MODULE 9: ADMIN OPERATIONS & AUDIT (1 Entity)
+// ============================================================================
+
+model AuditLog {
+  id               String   @id @default(uuid()) @db.Uuid
+  timestamp        DateTime @default(now()) @db.Timestamptz
+  actorUserId      String?  @map("actor_user_id") @db.Uuid
+  actorUser        User?    @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  actorRole        String   @map("actor_role") @db.VarChar(50)
+  action           String   @db.VarChar(100)
+  resourceType     String   @map("resource_type") @db.VarChar(100)
+  resourceId       String?  @map("resource_id") @db.VarChar(100)
+  ipAddress        String?  @map("ip_address") @db.VarChar(100)
+  sanitizedSummary String   @map("sanitized_summary") @db.Text
+  status           String   @default("SUCCESS") @db.VarChar(50)
+
+  @@index([timestamp])
+  @@index([actorUserId])
+  @@index([action])
+  @@map("audit_logs")
+}

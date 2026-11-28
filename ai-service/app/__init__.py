@@ -1,0 +1,3 @@
+"""
+LifeLink - AI & Intelligence Microservice
+"""

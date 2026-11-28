@@ -1,0 +1,529 @@
+{
+  "info": {
+    "name": "LifeLink Emergency Healthcare Platform - API v1",
+    "_postman_id": "78f648fb-f275-48bf-b668-37f4fa7a70ab",
+    "description": "Comprehensive Postman collection for LifeLink backend endpoints across Node.js Express and Python FastAPI microservices.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "aiBaseUrl",
+      "value": "http://localhost:8000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "authToken",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health",
+          "host": ["{{baseUrl}}"],
+          "path": ["health"]
+        }
+      }
+    },
+    {
+      "name": "1. Authentication",
+      "item": [
+        {
+          "name": "Login Citizen (Rohan)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"citizen.rohan@lifelink.org\",\n  \"password\": \"LifeLink@2026!\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "Login Hospital Admin (AIIMS)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin.aiims@lifelink.org\",\n  \"password\": \"LifeLink@2026!\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "Login Doctor (Dr. Vikram)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"dr.vikram@aiims.edu\",\n  \"password\": \"LifeLink@2026!\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "Login Ambulance Operator (Suraj)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"driver.suraj@lifelink.org\",\n  \"password\": \"LifeLink@2026!\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "Login Super Admin",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"superadmin@lifelink.gov.in\",\n  \"password\": \"LifeLink@2026!\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "Register New Citizen",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"newcitizen@gmail.com\",\n  \"password\": \"LifeLink@2026!\",\n  \"fullName\": \"Pooja Sen\",\n  \"phone\": \"+91-98765-43210\",\n  \"medicalProfile\": {\n    \"bloodGroup\": \"B+\"\n  }\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] }
+          }
+        },
+        {
+          "name": "Get Profile (/me)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": { "raw": "{{baseUrl}}/auth/me", "host": ["{{baseUrl}}"], "path": ["auth", "me"] }
+          }
+        },
+        {
+          "name": "Logout & Invalidate Token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": { "raw": "{{baseUrl}}/auth/logout", "host": ["{{baseUrl}}"], "path": ["auth", "logout"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Emergency SOS",
+      "item": [
+        {
+          "name": "Initiate Zero-Registration Public SOS",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"callerPhone\": \"+91-98765-43210\",\n  \"callerName\": \"Aarav Sharma\",\n  \"type\": \"CARDIAC\",\n  \"severity\": \"CRITICAL\",\n  \"location\": {\n    \"address\": \"Connaught Place, New Delhi\",\n    \"lat\": 28.6328,\n    \"lon\": 77.2197,\n    \"acquisitionMode\": \"BROWSER_GPS\"\n  }\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/emergencies", "host": ["{{baseUrl}}"], "path": ["emergencies"] }
+          }
+        },
+        {
+          "name": "Initiate SOS (Missing / Denied Location)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"callerPhone\": \"+91-98765-43210\",\n  \"callerName\": \"Aarav Sharma\",\n  \"type\": \"GENERAL_EMERGENCY\",\n  \"severity\": \"HIGH\",\n  \"location\": {\n    \"address\": \"Near Red Fort Metro Station Gate 2\",\n    \"acquisitionMode\": \"LANDMARK_TEXT\"\n  }\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/emergencies", "host": ["{{baseUrl}}"], "path": ["emergencies"] }
+          }
+        },
+        {
+          "name": "Track Emergency by Ticket Number",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/emergencies/EMG-20261127-4821", "host": ["{{baseUrl}}"], "path": ["emergencies", "EMG-20261127-4821"] }
+          }
+        },
+        {
+          "name": "Select Destination Hospital",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"hospitalId\": \"hosp-001\"\n}" },
+            "url": { "raw": "{{baseUrl}}/emergencies/emg-001/select-hospital", "host": ["{{baseUrl}}"], "path": ["emergencies", "emg-001", "select-hospital"] }
+          }
+        },
+        {
+          "name": "Request Ambulance",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"ambulanceType\": \"ALS\"\n}" },
+            "url": { "raw": "{{baseUrl}}/emergencies/emg-001/request-ambulance", "host": ["{{baseUrl}}"], "path": ["emergencies", "emg-001", "request-ambulance"] }
+          }
+        },
+        {
+          "name": "Update Emergency Status",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"PATIENT_PICKED_UP\"\n}" },
+            "url": { "raw": "{{baseUrl}}/emergencies/emg-001/status", "host": ["{{baseUrl}}"], "path": ["emergencies", "emg-001", "status"] }
+          }
+        },
+        {
+          "name": "Cancel Emergency",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"Resolved by bystander doctor\"\n}" },
+            "url": { "raw": "{{baseUrl}}/emergencies/emg-001/cancel", "host": ["{{baseUrl}}"], "path": ["emergencies", "emg-001", "cancel"] }
+          }
+        },
+        {
+          "name": "List Active Emergencies (Protected)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": { "raw": "{{baseUrl}}/emergencies", "host": ["{{baseUrl}}"], "path": ["emergencies"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Hospitals & Two-Stage Ranking",
+      "item": [
+        {
+          "name": "Get All Hospitals",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/hospitals", "host": ["{{baseUrl}}"], "path": ["hospitals"] }
+          }
+        },
+        {
+          "name": "Get Single Hospital by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/hospitals/hosp-001", "host": ["{{baseUrl}}"], "path": ["hospitals", "hosp-001"] }
+          }
+        },
+        {
+          "name": "Get Ranked Hospitals (Two-Stage MCDA)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/hospitals/ranked?lat=28.5672&lon=77.2100&categoryId=cardiac",
+              "host": ["{{baseUrl}}"],
+              "path": ["hospitals", "ranked"],
+              "query": [
+                { "key": "lat", "value": "28.5672" },
+                { "key": "lon", "value": "77.2100" },
+                { "key": "categoryId", "value": "cardiac" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Compare Selected Hospitals",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hospitalIds\": [\"hosp-001\", \"hosp-002\", \"hosp-004\"]\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/hospitals/compare", "host": ["{{baseUrl}}"], "path": ["hospitals", "compare"] }
+          }
+        },
+        {
+          "name": "Update Bed Inventory (Hospital Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{authToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"availableIcu\": 7,\n  \"availableGeneral\": 22\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/hospitals/hosp-001/beds", "host": ["{{baseUrl}}"], "path": ["hospitals", "hosp-001", "beds"] }
+          }
+        },
+        {
+          "name": "Update ED Operational Status (Hospital Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{authToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ed_status\": \"OPEN\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/hospitals/hosp-001/ed-status", "host": ["{{baseUrl}}"], "path": ["hospitals", "hosp-001", "ed-status"] }
+          }
+        },
+        {
+          "name": "Verify Hospital Registration (Super Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{authToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"verification_status\": \"VERIFIED\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/hospitals/hosp-010/verification", "host": ["{{baseUrl}}"], "path": ["hospitals", "hosp-010", "verification"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Doctors & Duty Status",
+      "item": [
+        {
+          "name": "Get All Doctors",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/doctors", "host": ["{{baseUrl}}"], "path": ["doctors"] }
+          }
+        },
+        {
+          "name": "Get Doctors by Hospital ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/doctors/hospital/hosp-001", "host": ["{{baseUrl}}"], "path": ["doctors", "hospital", "hosp-001"] }
+          }
+        },
+        {
+          "name": "Get Doctor by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/doctors/doc-001", "host": ["{{baseUrl}}"], "path": ["doctors", "doc-001"] }
+          }
+        },
+        {
+          "name": "Update Doctor Duty Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{authToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isOnDuty\": true\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/doctors/doc-001/duty-status", "host": ["{{baseUrl}}"], "path": ["doctors", "doc-001", "duty-status"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Ambulances & Simulated Telemetry",
+      "item": [
+        {
+          "name": "Get All Ambulances",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/ambulances", "host": ["{{baseUrl}}"], "path": ["ambulances"] }
+          }
+        },
+        {
+          "name": "Get Single Ambulance by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/ambulances/amb-001", "host": ["{{baseUrl}}"], "path": ["ambulances", "amb-001"] }
+          }
+        },
+        {
+          "name": "Update Ambulance Operational Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{authToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentStatus\": \"ON_THE_WAY\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/ambulances/amb-001/status", "host": ["{{baseUrl}}"], "path": ["ambulances", "amb-001", "status"] }
+          }
+        },
+        {
+          "name": "Dispatch Ambulance (Operator / Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{authToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emergencyId\": \"emg-001\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/ambulances/amb-001/dispatch", "host": ["{{baseUrl}}"], "path": ["ambulances", "amb-001", "dispatch"] }
+          }
+        },
+        {
+          "name": "Advance Simulated Movement Step",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/ambulances/amb-002/simulate-step", "host": ["{{baseUrl}}"], "path": ["ambulances", "amb-002", "simulate-step"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Role Dashboards",
+      "item": [
+        {
+          "name": "Citizen Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": { "raw": "{{baseUrl}}/dashboard/user", "host": ["{{baseUrl}}"], "path": ["dashboard", "user"] }
+          }
+        },
+        {
+          "name": "Hospital Admin Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": { "raw": "{{baseUrl}}/dashboard/hospital-admin", "host": ["{{baseUrl}}"], "path": ["dashboard", "hospital-admin"] }
+          }
+        },
+        {
+          "name": "Doctor Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": { "raw": "{{baseUrl}}/dashboard/doctor", "host": ["{{baseUrl}}"], "path": ["dashboard", "doctor"] }
+          }
+        },
+        {
+          "name": "Ambulance Operator Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": { "raw": "{{baseUrl}}/dashboard/ambulance-operator", "host": ["{{baseUrl}}"], "path": ["dashboard", "ambulance-operator"] }
+          }
+        },
+        {
+          "name": "Super Admin Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": { "raw": "{{baseUrl}}/dashboard/super-admin", "host": ["{{baseUrl}}"], "path": ["dashboard", "super-admin"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Audit Logs (Super Admin)",
+      "item": [
+        {
+          "name": "Get Platform Audit Logs",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/audit-logs?limit=50",
+              "host": ["{{baseUrl}}"],
+              "path": ["audit-logs"],
+              "query": [{ "key": "limit", "value": "50" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. AI Intelligence Microservice",
+      "item": [
+        {
+          "name": "Clinical Triage Assessment (via Express Gateway)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"symptoms\": \"Severe crushing chest pain radiating to left arm with breathlessness\",\n  \"duration\": \"20 minutes\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/ai/triage", "host": ["{{baseUrl}}"], "path": ["ai", "triage"] }
+          }
+        },
+        {
+          "name": "Hospital Bed Demand Forecast (24h via Express Gateway)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ai/forecast/beds?hours=24",
+              "host": ["{{baseUrl}}"],
+              "path": ["ai", "forecast", "beds"],
+              "query": [{ "key": "hours", "value": "24" }]
+            }
+          }
+        },
+        {
+          "name": "FastAPI Direct: Clinical Triage",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"symptoms\": \"Difficulty speaking and right arm weakness since 15 minutes\"\n}"
+            },
+            "url": { "raw": "{{aiBaseUrl}}/triage", "host": ["{{aiBaseUrl}}"], "path": ["triage"] }
+          }
+        },
+        {
+          "name": "FastAPI Direct: Hospital Resource Forecast",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{aiBaseUrl}}/forecast/beds?hours=48",
+              "host": ["{{aiBaseUrl}}"],
+              "path": ["forecast", "beds"],
+              "query": [{ "key": "hours", "value": "48" }]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
